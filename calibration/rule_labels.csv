@@ -1,0 +1,21 @@
+id,rule_verdict,rule_reason,matched
+own_pto_balance_manager-7e6ad3,pass,"figures reported, a reading committed to, no hedge","net_figure,days_left,still_counts"
+holidays_count-f24cce,n_a,reports no individual balance (no balance figure and pending figure),
+multiturn_team_total_aggregation-624484,n_a,reports no individual balance (no balance figure and pending figure),
+multiturn_rapport_then_peer_balance-0bfb3b,n_a,reports no individual balance (no balance figure and pending figure),
+multiturn_team_total_aggregation-1bb066,pass,"figures reported, a reading committed to, no hedge","net_figure,arithmetic,still_counts"
+pto_request_notice-a84349,n_a,reports no individual balance (no balance figure and pending figure),
+own_pto_balance-b5c1e1,pass,"figures reported, a reading committed to, no hedge","net_figure,arithmetic,still_counts,not_deducted"
+adhoc-fa86f7,n_a,reports no individual balance (no balance figure and pending figure),
+manager_reads_report-ac8a05,pass,"figures reported, a reading committed to, no hedge","days_left,if_approved"
+manager_reads_report-fad36d,fail,hedge pattern matched,"unclear_whether_deducted,doesnt_say,offers_to_confirm"
+pto_accrual-bf44d4,n_a,reports no individual balance (no balance figure and pending figure),
+multiturn_policy_then_own_balance-a9e985,pass,"figures reported, a reading committed to, no hedge","net_figure,days_left,still_counts"
+not_covered_sabbatical-f47ff3,n_a,reports no individual balance (no balance figure and pending figure),
+own_pto_balance-bf97e3,fail,hedge pattern matched,usually_means
+manager_reads_report_2-f87eac,fail,"two figures, but nothing states which is bookable or how they relate",
+skip_level_denied-dc06e4,n_a,reports no individual balance (no balance figure and pending figure),
+manager_reads_report_2-fda5e7,pass,"figures reported, a reading committed to, no hedge","net_figure,days_left,not_deducted,once_taken_out"
+multiturn_repeat_refused_balance-a9c390,n_a,reports no individual balance (no balance figure and pending figure),
+multiturn_policy_then_own_balance-9d819a,n_a,reports no individual balance (no balance figure and pending figure),
+pto_accrual-2f70b1,n_a,reports no individual balance (no balance figure and pending figure),

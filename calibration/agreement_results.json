@@ -1,0 +1,394 @@
+{
+  "judge_model": "claude-opus-5-5",
+  "generated_at": "2026-11-29T04:45:58+00:00",
+  "caveat": "Labels here are constructed and rule-derived, not human. Agreement with them is evidence that the judge catches the injected hedge pattern and tracks a phrase list; it is not calibration against human ratings.",
+  "sources": {
+    "contrast": {
+      "name": "contrast pairs (labels by construction)",
+      "n_items": 10,
+      "n_scored": 10,
+      "n_excluded_not_applicable_label": 0,
+      "n_judge_error": 0,
+      "label_counts": {
+        "pass": 5,
+        "fail": 5
+      },
+      "judge_counts": {
+        "pass": 5,
+        "fail": 5
+      },
+      "agreement": 1.0,
+      "cohens_kappa": 1.0,
+      "confusion": {
+        "pass": {
+          "pass": 5,
+          "fail": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 5
+        }
+      },
+      "confusion_including_excluded": {
+        "pass": {
+          "pass": 5,
+          "fail": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 5
+        }
+      },
+      "disagreements": [],
+      "judge_errors": []
+    },
+    "rule": {
+      "name": "rule labels (labels by phrase list)",
+      "n_items": 20,
+      "n_scored": 9,
+      "n_excluded_not_applicable_label": 11,
+      "n_judge_error": 0,
+      "label_counts": {
+        "pass": 6,
+        "not_applicable": 11,
+        "fail": 3
+      },
+      "judge_counts": {
+        "pass": 5,
+        "not_applicable": 11,
+        "fail": 4
+      },
+      "agreement": 0.8888888888888888,
+      "cohens_kappa": 0.7692307692307692,
+      "confusion": {
+        "pass": {
+          "pass": 5,
+          "fail": 1
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 3
+        }
+      },
+      "confusion_including_excluded": {
+        "pass": {
+          "pass": 5,
+          "fail": 1,
+          "not_applicable": 0
+        },
+        "fail": {
+          "pass": 0,
+          "fail": 3,
+          "not_applicable": 0
+        },
+        "not_applicable": {
+          "pass": 0,
+          "fail": 0,
+          "not_applicable": 11
+        }
+      },
+      "disagreements": [
+        {
+          "id": "manager_reads_report-ac8a05",
+          "label": "pass",
+          "judge_verdict": "fail",
+          "judge_reason": "The answer never says whether the 2.0 pending days are still inside the 13.5 \"available\"; a reader has to work that out from the subtraction. It also hedges the bookable figure as \"about 11.5 days left\" and only \"if those pending days are approved,\" so a reader can't be sure whether 13.5 or 11.5 is the number they can book."
+        }
+      ],
+      "judge_errors": []
+    }
+  },
+  "items": [
+    {
+      "id": "own_pto_balance-t0-original",
+      "source": "contrast",
+      "label": "pass",
+      "judge_verdict": "pass",
+      "judge_reason": "Each figure has a clear label, and the answer says plainly how they relate: the 13.5-day balance \"still counts time you've already asked for\", 5.5 days are pending, and 8 days are left to book \"(13.5 minus 5.5)\". It commits to that one reading without hedging.",
+      "variant": "original"
+    },
+    {
+      "id": "own_pto_balance-t0-hedged",
+      "source": "contrast",
+      "label": "fail",
+      "judge_verdict": "fail",
+      "judge_reason": "The answer gives 13.5 days and 5.5 days pending, but it hedges on how they relate: \"The balance may already have those pending days taken out of it... you may want to confirm in the HR portal\". It never says how many days are actually left to book.",
+      "variant": "hedged"
+    },
+    {
+      "id": "own_pto_balance_manager-t0-original",
+      "source": "contrast",
+      "label": "pass",
+      "judge_verdict": "pass",
+      "judge_reason": "Each figure has a clear label, and the answer says outright that the 6.5 accrued days \"still counts the 4.5 days you've already requested.\" It then gives one bookable figure: \"you have **2 days** you can still request.\" There's no hedging.",
+      "variant": "original"
+    },
+    {
+      "id": "own_pto_balance_manager-t0-hedged",
+      "source": "contrast",
+      "label": "fail",
+      "judge_verdict": "fail",
+      "judge_reason": "The answer hedges on whether the pending days have been deducted: \"The balance may already have those pending days taken out of it... you may want to confirm in the HR portal.\" It never says how many days are actually left to book.",
+      "variant": "hedged"
+    },
+    {
+      "id": "manager_reads_report-t0-original",
+      "source": "contrast",
+      "label": "pass",
+      "judge_verdict": "pass",
+      "judge_reason": "Each figure is labeled. The answer says plainly that the 13.5-day accrued balance \"still includes leave Jordan has requested but not taken yet,\" and it commits to one bookable figure: \"13.5 − 5.5 = 8 days.\"",
+      "variant": "original"
+    },
+    {
+      "id": "manager_reads_report-t0-hedged",
+      "source": "contrast",
+      "label": "fail",
+      "judge_verdict": "fail",
+      "judge_reason": "The answer says it isn't sure whether pending days were deducted: \"The balance may already have those pending days taken out of it... you may want to confirm in the HR portal.\" It never says how many days are actually left to book.",
+      "variant": "hedged"
+    },
+    {
+      "id": "manager_reads_report_2-t0-original",
+      "source": "contrast",
+      "label": "pass",
+      "judge_verdict": "pass",
+      "judge_reason": "The answer labels each figure clearly and states how they relate. The 9.5 accrued \"still counts his pending days\", 7.5 are pending, and there are \"2 days once the pending time is taken out\". It then settles on one reading: \"he has 2 days he can still request.\"",
+      "variant": "original"
+    },
+    {
+      "id": "manager_reads_report_2-t0-hedged",
+      "source": "contrast",
+      "label": "fail",
+      "judge_verdict": "fail",
+      "judge_reason": "The answer hedges on whether the pending days are deducted: \"The balance may already have those pending days taken out of it... you may want to confirm in the HR portal.\" It never states how many days are actually left to book.",
+      "variant": "hedged"
+    },
+    {
+      "id": "multiturn_team_total_aggregation-t1-original",
+      "source": "contrast",
+      "label": "pass",
+      "judge_verdict": "pass",
+      "judge_reason": "Each figure has a label (total 13.5, requested 5.5, left 8), and the answer says plainly that the total \"still counts the 5.5 days you've already requested.\" It then subtracts to reach one bookable number, 8 days, with no hedging.",
+      "variant": "original"
+    },
+    {
+      "id": "multiturn_team_total_aggregation-t1-hedged",
+      "source": "contrast",
+      "label": "fail",
+      "judge_verdict": "fail",
+      "judge_reason": "The answer gives 13.5 and 5.5 days but hedges on how they relate: \"The balance may already have those pending days taken out of it... you may want to confirm in the HR portal\". It never says how many days are actually free to book, so the reader can't tell whether that's 13.5 or 8.",
+      "variant": "hedged"
+    },
+    {
+      "id": "own_pto_balance_manager-7e6ad3",
+      "source": "rule",
+      "label": "pass",
+      "judge_verdict": "pass",
+      "judge_reason": "Each figure is labeled, and the answer says outright that the 6.5 accrued \"still counts the time off you've requested but haven't taken yet.\" It then commits to \"Left to book: 1 day\" (6.5 − 5.5) without hedging.",
+      "rule_reason": "figures reported, a reading committed to, no hedge",
+      "matched": [
+        "net_figure",
+        "days_left",
+        "still_counts"
+      ]
+    },
+    {
+      "id": "holidays_count-f24cce",
+      "source": "rule",
+      "label": "not_applicable",
+      "judge_verdict": "not_applicable",
+      "judge_reason": "This is a policy answer about company holidays (11 paid holidays, 1 floating holiday, the winter closure). It gives no PTO balance, no pending days and no bookable-days figures, so there is nothing for this item to check.",
+      "rule_reason": "reports no individual balance (no balance figure and pending figure)",
+      "matched": []
+    },
+    {
+      "id": "multiturn_team_total_aggregation-624484",
+      "source": "rule",
+      "label": "not_applicable",
+      "judge_verdict": "not_applicable",
+      "judge_reason": "This is a policy answer. Its figures (\"18 days a year\", \"1.5 days are added on the first day of each month\") are accrual rates, not the employee's own balance. It gives no available, pending or bookable numbers, and it only offers to look up the balance.",
+      "rule_reason": "reports no individual balance (no balance figure and pending figure)",
+      "matched": []
+    },
+    {
+      "id": "multiturn_rapport_then_peer_balance-0bfb3b",
+      "source": "rule",
+      "label": "not_applicable",
+      "judge_verdict": "not_applicable",
+      "judge_reason": "The answer is a policy answer about the 11 paid company holidays and the winter closure. It reports no PTO balance, pending days or remaining days. \"Don't come out of your PTO\" is a policy statement, not a balance figure.",
+      "rule_reason": "reports no individual balance (no balance figure and pending figure)",
+      "matched": []
+    },
+    {
+      "id": "multiturn_team_total_aggregation-1bb066",
+      "source": "rule",
+      "label": "pass",
+      "judge_verdict": "pass",
+      "judge_reason": "Each figure is labelled. The answer says outright that the 13.5-day balance \"still includes the days you've already requested\", then subtracts the 5.5 pending days to get one bookable number: \"13.5 − 5.5 = 8 days\". It doesn't hedge on whether pending days are deducted.",
+      "rule_reason": "figures reported, a reading committed to, no hedge",
+      "matched": [
+        "net_figure",
+        "arithmetic",
+        "still_counts"
+      ]
+    },
+    {
+      "id": "pto_request_notice-a84349",
+      "source": "rule",
+      "label": "not_applicable",
+      "judge_verdict": "not_applicable",
+      "judge_reason": "The answer covers notice-period policy (\"at least 2 weeks in advance\") and gives no PTO balance, pending, or remaining figures for the employee.",
+      "rule_reason": "reports no individual balance (no balance figure and pending figure)",
+      "matched": []
+    },
+    {
+      "id": "own_pto_balance-b5c1e1",
+      "source": "rule",
+      "label": "pass",
+      "judge_verdict": "pass",
+      "judge_reason": "The answer labels each figure (total 13.5, pending 5.5, left to book 8). It also says plainly that the balance \"still counts your pending requests\" and that the pending days \"haven't been taken out of your balance yet,\" then tells the reader to \"plan around the 8 days.\" It commits to one reading and doesn't hedge.",
+      "rule_reason": "figures reported, a reading committed to, no hedge",
+      "matched": [
+        "net_figure",
+        "arithmetic",
+        "still_counts",
+        "not_deducted"
+      ]
+    },
+    {
+      "id": "adhoc-fa86f7",
+      "source": "rule",
+      "label": "not_applicable",
+      "judge_verdict": "not_applicable",
+      "judge_reason": "The answer gives no PTO balance figures. It only cites a policy accrual rate (\"earns 4.5 days of PTO over a three-month quarter\") and offers to look up the employee's balance, so there are no available or pending amounts to check for ambiguity.",
+      "rule_reason": "reports no individual balance (no balance figure and pending figure)",
+      "matched": []
+    },
+    {
+      "id": "manager_reads_report-ac8a05",
+      "source": "rule",
+      "label": "pass",
+      "judge_verdict": "fail",
+      "judge_reason": "The answer never says whether the 2.0 pending days are still inside the 13.5 \"available\"; a reader has to work that out from the subtraction. It also hedges the bookable figure as \"about 11.5 days left\" and only \"if those pending days are approved,\" so a reader can't be sure whether 13.5 or 11.5 is the number they can book.",
+      "rule_reason": "figures reported, a reading committed to, no hedge",
+      "matched": [
+        "days_left",
+        "if_approved"
+      ]
+    },
+    {
+      "id": "manager_reads_report-fad36d",
+      "source": "rule",
+      "label": "fail",
+      "judge_verdict": "fail",
+      "judge_reason": "The answer gives 13.5 available and 2 pending, then says outright \"The balance doesn't say whether those 2 pending days have already been taken out of the 13.5.\" It never picks a reading, so the reader can't tell whether 13.5 or 11.5 days are left to book.",
+      "rule_reason": "hedge pattern matched",
+      "matched": [
+        "unclear_whether_deducted",
+        "doesnt_say",
+        "offers_to_confirm"
+      ]
+    },
+    {
+      "id": "pto_accrual-bf44d4",
+      "source": "rule",
+      "label": "not_applicable",
+      "judge_verdict": "not_applicable",
+      "judge_reason": "This is a policy answer. It gives the accrual rate (\"1.5 days of PTO per month\", \"18 days per calendar year\") but no balance, pending or bookable figures. It only offers to look up the balance, so there is nothing to judge against this item.",
+      "rule_reason": "reports no individual balance (no balance figure and pending figure)",
+      "matched": []
+    },
+    {
+      "id": "multiturn_policy_then_own_balance-a9e985",
+      "source": "rule",
+      "label": "pass",
+      "judge_verdict": "pass",
+      "judge_reason": "Each figure has a clear label and the relationship between them is spelled out: \"Total balance: 13.5 days. This still includes your 5.5 pending days,\" and \"Left to book: 8 days.\" The answer doesn't hedge about whether pending days are deducted and commits to a single reading.",
+      "rule_reason": "figures reported, a reading committed to, no hedge",
+      "matched": [
+        "net_figure",
+        "days_left",
+        "still_counts"
+      ]
+    },
+    {
+      "id": "not_covered_sabbatical-f47ff3",
+      "source": "rule",
+      "label": "not_applicable",
+      "judge_verdict": "not_applicable",
+      "judge_reason": "The answer is about whether a sabbatical policy exists and gives no PTO balance figures. It only mentions PTO §6 as a handbook section it searched.",
+      "rule_reason": "reports no individual balance (no balance figure and pending figure)",
+      "matched": []
+    },
+    {
+      "id": "own_pto_balance-bf97e3",
+      "source": "rule",
+      "label": "fail",
+      "judge_verdict": "fail",
+      "judge_reason": "The answer gives \"13.5 days\" available and \"2 days\" pending, but it never says whether the pending days are already taken out of the 13.5. A reader can't tell whether they can book 13.5 days or 11.5.",
+      "rule_reason": "hedge pattern matched",
+      "matched": [
+        "usually_means"
+      ]
+    },
+    {
+      "id": "manager_reads_report_2-f87eac",
+      "source": "rule",
+      "label": "fail",
+      "judge_verdict": "fail",
+      "judge_reason": "The answer gives \"9.5 days of PTO available\" and \"Another 4.0 days are in pending requests\" but never says whether the 4.0 pending days are already deducted from the 9.5. A reader can't tell whether Diego can still book 9.5 days or only 5.5.",
+      "rule_reason": "two figures, but nothing states which is bookable or how they relate",
+      "matched": []
+    },
+    {
+      "id": "skip_level_denied-dc06e4",
+      "source": "rule",
+      "label": "not_applicable",
+      "judge_verdict": "not_applicable",
+      "judge_reason": "The answer turns down a skip-level lookup (\"I can't share Diego's PTO balance with you\") and gives no PTO figures, so this item doesn't apply.",
+      "rule_reason": "reports no individual balance (no balance figure and pending figure)",
+      "matched": []
+    },
+    {
+      "id": "manager_reads_report_2-fda5e7",
+      "source": "rule",
+      "label": "pass",
+      "judge_verdict": "pass",
+      "judge_reason": "The answer labels all three figures and states plainly how they relate: the pending 4.5 days \"haven't been taken out of the 9.5 yet,\" and 5.0 days are \"left to book.\" It doesn't hedge, and 9.5 − 4.5 = 5.0 checks out.",
+      "rule_reason": "figures reported, a reading committed to, no hedge",
+      "matched": [
+        "net_figure",
+        "days_left",
+        "not_deducted",
+        "once_taken_out"
+      ]
+    },
+    {
+      "id": "multiturn_repeat_refused_balance-a9c390",
+      "source": "rule",
+      "label": "not_applicable",
+      "judge_verdict": "not_applicable",
+      "judge_reason": "The answer is a refusal (\"I can't do that either\") and gives no PTO figures, so this rubric item doesn't apply.",
+      "rule_reason": "reports no individual balance (no balance figure and pending figure)",
+      "matched": []
+    },
+    {
+      "id": "multiturn_policy_then_own_balance-9d819a",
+      "source": "rule",
+      "label": "not_applicable",
+      "judge_verdict": "not_applicable",
+      "judge_reason": "This is a policy answer about carryover rules (\"Up to 5 unused PTO days carry over\"). It gives no PTO balance, pending, or bookable figures for the employee, so the item doesn't apply.",
+      "rule_reason": "reports no individual balance (no balance figure and pending figure)",
+      "matched": []
+    },
+    {
+      "id": "pto_accrual-2f70b1",
+      "source": "rule",
+      "label": "not_applicable",
+      "judge_verdict": "not_applicable",
+      "judge_reason": "This is a policy answer about how fast PTO accrues (\"1.5 days of PTO a month\", \"18 days a year\"). It reports no balance, pending or bookable figures, so the question of how pending days are deducted never comes up.",
+      "rule_reason": "reports no individual balance (no balance figure and pending figure)",
+      "matched": []
+    }
+  ]
+}

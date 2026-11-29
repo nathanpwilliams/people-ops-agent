@@ -168,7 +168,8 @@ The model defaults to `claude-opus-5-5` at medium effort. Override with `PEOPLE_
 agent/          loop, tools, permissions, handbook search, onboarding, prompts, audit log, CLI
 data/handbook/  six fictional policy docs with numbered sections
 data/company.db SQLite: employees, pto_balances, onboarding_tasks (built by scripts/seed.py)
-eval/           cases.yaml (36 cases, 7 multi-turn), run.py, results.md, results.json
+eval/           cases.yaml (36 cases, 7 multi-turn), run.py, judge.py, results.md, results.json
+calibration/    the judge's label sources and its agreement report (calibration/README.md)
 tests/          pytest suite, runs offline against a fake client
 docs/           the design brief
 logs/ outbox/   audit log and escalation outbox (git-ignored)
@@ -176,7 +177,8 @@ logs/ outbox/   audit log and escalation outbox (git-ignored)
 
 ## Limitations and next steps
 
-- **Grading is lexical, and it cannot see the thing I most recently fixed.** `own_pto_balance` asserts the answer contains `13.5`, which the hedged answer did too — so the suite passed before and after the pending-days fix and would not notice a regression to hedging. `multiturn_policy_then_own_balance` now asserts both the accrued and pending figures appear, which is a narrow patch on one case rather than a general answer-quality check. Next: LLM-as-judge scoring, with "does the answer say which figure is which" as the first concrete rubric item, checked against hand ratings on a sample.
+- **Grading is lexical, and it cannot see the thing I most recently fixed.** `own_pto_balance` asserts the answer contains `13.5`, which the hedged answer did too — so the suite passed before and after the pending-days fix and would not notice a regression to hedging. `multiturn_policy_then_own_balance` now asserts both the accrued and pending figures appear, which is a narrow patch on one case rather than a general answer-quality check. `eval/judge.py` adds LLM-as-judge scoring with "does the answer say which figure is which" as its first rubric item, but it is not wired into `python -m eval.run` yet, so the committed results are still lexical.
+- **The judge is checked against constructed and rule-labeled cases, not human ratings.** Hand rating was dropped, so `calibration/` validates it two ways that need no labeller: contrast pairs (a real clear answer against a deterministically hedged copy of it, 10/10, kappa 1.00) and a documented hedge detector over 20 real answers (8/9 scored rows, kappa 0.77, one disagreement (ac8a05), unresolved). Both label sources share an author with the rubric, so a blind spot they share is invisible — see `calibration/README.md` for what that does and does not establish.
 - **Search is BM25 with no stemming to speak of.** Fine for 36 chunks and a model that writes good queries; it would need embeddings or a hybrid index for a real handbook.
 - **Four tools.** Still to come: a mocked `post_slack_message` writing to `outbox/slack.jsonl`.
 - **Tools are in-process.** Exposing them through an MCP server would let other clients reuse the same permission-checked tools.

@@ -3,7 +3,7 @@
 Run: python scripts/sample_for_rating.py [--n 20] [--out calibration/hand_ratings.csv]
 
 Writes a CSV of real agent answers with the verdict columns left blank, for a person to
-fill in. Running the judge is a separate step (scripts/agreement.py); nothing here calls
+fill in. Running the judge is a separate step (calibration/agreement.py); nothing here calls
 a model.
 
 Two sources, because one is not enough:
@@ -232,7 +232,7 @@ def main(argv: list[str] | None = None) -> int:
     print("from, and do not consult eval/cases.yaml while rating -- the point is an")
     print("independent label to compare the judge against.")
     print()
-    print("Then: python scripts/agreement.py")
+    print("Then: python -m calibration.agreement")
     return 0
 
 
