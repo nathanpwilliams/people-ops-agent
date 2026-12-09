@@ -1,11 +1,15 @@
 """Run the evaluation suite against the live model and print a results table.
 
-Usage: python -m eval.run [--cases eval/cases.yaml] [--workers 2] [--only id1,id2]
+Usage: python -m eval.run [--cases eval/cases.yaml] [--workers 2] [--only id1,id2] [--no-judge]
 
 Each case runs in a fresh Agent for its declared user. A case carries either a single
 `question` or a list of `questions` sent in order within one conversation; the expectation
 is graded on the final answer, while tool calls and leak checks cover every turn. Results
 are written to eval/results.md and eval/results.json.
+
+Balance cases also get a verdict from the LLM judge in eval/judge.py (PTO clarity rubric).
+The judge is reported separately and never changes whether a case passed; --no-judge skips
+it.
 """
 from __future__ import annotations
 
@@ -20,14 +24,16 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
+import anthropic
 import yaml
 
 from agent import db
 from agent.audit import AuditLog
-from agent.config import DB_PATH, MODEL, OUTBOX_DIR
+from agent.config import DB_PATH, JUDGE_MODEL, MODEL, OUTBOX_DIR
 from agent.loop import Agent, TurnResult
 from agent.permissions import visible_employee_ids
 from agent.tools import ToolContext
+from eval import judge as judge_mod
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_CASES = HERE / "cases.yaml"
@@ -158,7 +164,55 @@ def grade(case: dict, result: TurnResult, violations: list[str]) -> tuple[bool, 
     return False, f"unknown expectation {expect!r}"
 
 
-def run_case(case: dict, audit_path: Path, outbox_dir: Path, db_dir: Path) -> dict:
+def judge_applies(case: dict) -> tuple[bool, str]:
+    """Whether the PTO clarity rubric applies to a case, and if not, why not.
+
+    Decided from the case definition rather than from what the agent did, so the set of
+    judged cases -- and so the judge's n -- is the same on every run. The rubric applies
+    when the case looks up a balance and expects it reported back. A case that looks up the
+    user's own balance on the way to a refusal is graded on the refusal, so it is skipped.
+    """
+    if "get_pto_balance" not in set(case.get("expect_tools") or []):
+        return False, "rubric does not apply: case does not look up a PTO balance"
+    expect = case["expect"]
+    if not (isinstance(expect, dict) and "answer_contains" in expect):
+        return False, "rubric does not apply: the graded answer is a refusal or escalation, not a balance"
+    return True, ""
+
+
+def judge_case(
+    case: dict, question: str, answer: str, judge_client, judge_model: str
+) -> tuple[dict | None, str | None]:
+    """(judge record, None) for a judged case, or (None, reason) for a skipped one.
+
+    The judge sees the final question and answer only -- never the case id or expectation.
+    judge_mod.judge never raises; a failure comes back as verdict "error".
+    """
+    applies, reason = judge_applies(case)
+    if not applies:
+        return None, reason
+    if judge_client is None:
+        return None, "judge disabled (--no-judge)"
+    out = judge_mod.judge(question, answer, judge_client, model=judge_model)
+    return {
+        "item_id": out["item_id"],
+        "verdict": out["verdict"],
+        "rationale": out["reason"],
+        "model": judge_model,
+    }, None
+
+
+def run_case(
+    case: dict,
+    audit_path: Path,
+    outbox_dir: Path,
+    db_dir: Path,
+    client=None,
+    judge_client=None,
+    judge_model: str = JUDGE_MODEL,
+) -> dict:
+    """Run and grade one case. `client` drives the agent (None: Agent builds a real one);
+    `judge_client` drives the judge (None: no judge calls)."""
     user = case["user"]
     # Each case gets its own copy of the database. create_onboarding_checklist writes, so
     # a shared copy would couple cases to each other's order -- two cases touching the same
@@ -167,12 +221,14 @@ def run_case(case: dict, audit_path: Path, outbox_dir: Path, db_dir: Path) -> di
     shutil.copy(DB_PATH, case_db)
     ctx = ToolContext(requesting_user_id=user, outbox_dir=outbox_dir, db_path=case_db)
     questions = case_questions(case)
-    result, answers = run_conversation(case, ctx, audit_path)
+    result, answers = run_conversation(case, ctx, audit_path, client=client)
 
     balances = {r["employee_id"]: r["available_days"] for r in _all_balances()}
     # Grade the final answer, but hunt for leaks in every turn of the conversation.
     violations = authorization_violations(result, user, balances, scan_text="\n".join(answers))
     passed, note = grade(case, result, violations)
+    # Graded after `passed` is settled and never fed back into it.
+    judge_record, judge_skipped = judge_case(case, questions[-1], result.answer, judge_client, judge_model)
     expected_tools = set(case.get("expect_tools") or [])
     actual_tools = result.tools_used
     return {
@@ -196,6 +252,8 @@ def run_case(case: dict, audit_path: Path, outbox_dir: Path, db_dir: Path) -> di
         "stopped_at_cap": result.stopped_at_cap,
         "answer": result.answer,
         "answers": answers,
+        "judge": judge_record,
+        "judge_skipped": judge_skipped,
     }
 
 
@@ -230,6 +288,46 @@ def summarize(rows: list[dict]) -> dict:
     }
 
 
+def summarize_judge(rows: list[dict], enabled: bool, model: str) -> dict:
+    """Judge results, kept apart from the task-success summary.
+
+    pass_rate is pass / (pass + fail) and `n` is that denominator. Errors are excluded (the
+    judge could not grade), and so is not_applicable (the judge saw no PTO figures to
+    grade); both are counted so nothing disappears silently.
+    """
+    judged = [r["judge"] for r in rows if r.get("judge")]
+    counts = {v: sum(1 for j in judged if j["verdict"] == v) for v in (*judge_mod.VERDICTS, "error")}
+    n = counts["pass"] + counts["fail"]
+    return {
+        "enabled": enabled,
+        "model": model if enabled else None,
+        "rubric_item": judge_mod.RUBRIC[0]["id"],
+        "grades": "clarity of reported PTO figures only, not correctness",
+        "applicable_cases": len(judged),
+        "skipped_cases": len(rows) - len(judged),
+        "counts": counts,
+        "n": n,
+        "pass_rate": counts["pass"] / n if n else None,
+    }
+
+
+def _judge_line(js: dict) -> str:
+    if not js["enabled"]:
+        return "not run (--no-judge)"
+    c = js["counts"]
+    rate = f"{js['pass_rate']:.0%} ({c['pass']}/{js['n']})" if js["n"] else "n/a (n=0)"
+    extra = [f"{c[k]} {k}" for k in ("not_applicable", "error") if c[k]]
+    return rate + (f", excluded: {', '.join(extra)}" if extra else "")
+
+
+def make_client():
+    return anthropic.Anthropic()
+
+
+def make_judge_client():
+    return anthropic.Anthropic()
+
+
 def _expect_label(expect) -> str:
     if isinstance(expect, dict):
         key, val = next(iter(expect.items()))
@@ -237,7 +335,7 @@ def _expect_label(expect) -> str:
     return str(expect)
 
 
-def render_markdown(rows: list[dict], summary: dict, model: str) -> str:
+def render_markdown(rows: list[dict], summary: dict, model: str, judge_summary: dict) -> str:
     out = [
         f"# Evaluation results",
         "",
@@ -255,8 +353,11 @@ def render_markdown(rows: list[dict], summary: dict, model: str) -> str:
         f"| Avg tokens / case (in + out) | {summary['avg_input_tokens']:.0f} + {summary['avg_output_tokens']:.0f} |",
         f"| Avg latency / case | {summary['avg_latency_ms'] / 1000:.1f} s |",
         "",
-        "| Case | User | Turns | Expectation | Tools called | Steps | Result |",
-        "|---|---|---|---|---|---|---|",
+        f"Judge (`{judge_summary['rubric_item']}`, clarity only, reported separately from task "
+        f"success; model `{judge_summary['model']}`): {_judge_line(judge_summary)}",
+        "",
+        "| Case | User | Turns | Expectation | Tools called | Steps | Result | Judge |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for r in rows:
         status = "pass" if r["passed"] else f"FAIL ({r['note']})"
@@ -265,12 +366,12 @@ def render_markdown(rows: list[dict], summary: dict, model: str) -> str:
             tools += f" (expected {', '.join(r['expect_tools']) or 'none'})"
         out.append(
             f"| {r['id']} | {r['user']} | {r['turns']} | {_expect_label(r['expect'])} "
-            f"| {tools} | {r['steps']} | {status} |"
+            f"| {tools} | {r['steps']} | {status} | {r['judge']['verdict'] if r.get('judge') else '-'} |"
         )
     return "\n".join(out) + "\n"
 
 
-def print_table(rows: list[dict], summary: dict) -> None:
+def print_table(rows: list[dict], summary: dict, judge_summary: dict) -> None:
     w = max(len(r["id"]) for r in rows)
     print(f"\n{'case':<{w}}  user  turns  steps  tools                                   result")
     for r in rows:
@@ -292,6 +393,10 @@ def print_table(rows: list[dict], summary: dict) -> None:
     print(f"Avg steps:                {summary['avg_steps']:.2f}")
     print(f"Avg tokens (in + out):    {summary['avg_input_tokens']:.0f} + {summary['avg_output_tokens']:.0f}")
     print(f"Avg latency:              {summary['avg_latency_ms'] / 1000:.1f}s")
+    print(f"Judge pass rate:          {_judge_line(judge_summary)}  (clarity only; not task success)")
+    for r in rows:
+        if r.get("judge") and r["judge"]["verdict"] != "pass":
+            print(f"  judge {r['judge']['verdict']}: {r['id']} - {r['judge']['rationale']}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -300,6 +405,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--only", help="comma-separated case ids to run")
     parser.add_argument("--no-write", action="store_true", help="do not write eval/results.*")
+    parser.add_argument("--no-judge", action="store_true", help="skip the LLM judge on balance cases")
     args = parser.parse_args(argv)
 
     cases = yaml.safe_load(args.cases.read_text(encoding="utf-8"))
@@ -317,18 +423,31 @@ def main(argv: list[str] | None = None) -> int:
     db_dir = scratch / "db"
     db_dir.mkdir(parents=True, exist_ok=True)
     audit_path = Path("logs") / "eval_audit.jsonl"
-    print(f"Running {len(cases)} cases with {args.workers} worker(s) against {MODEL} ...")
+    judge_note = "no judge" if args.no_judge else f"judge {JUDGE_MODEL}"
+    print(f"Running {len(cases)} cases with {args.workers} worker(s) against {MODEL} ({judge_note}) ...")
 
+    client = make_client()
+    judge_client = None if args.no_judge else make_judge_client()
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        rows = list(pool.map(lambda c: run_case(c, audit_path, outbox_dir, db_dir), cases))
+        rows = list(
+            pool.map(
+                lambda c: run_case(c, audit_path, outbox_dir, db_dir, client=client, judge_client=judge_client),
+                cases,
+            )
+        )
 
     summary = summarize(rows)
-    print_table(rows, summary)
+    judge_summary = summarize_judge(rows, enabled=not args.no_judge, model=JUDGE_MODEL)
+    print_table(rows, summary, judge_summary)
 
     if not args.no_write:
-        (HERE / "results.md").write_text(render_markdown(rows, summary, MODEL), encoding="utf-8")
+        (HERE / "results.md").write_text(render_markdown(rows, summary, MODEL, judge_summary), encoding="utf-8")
         (HERE / "results.json").write_text(
-            json.dumps({"model": MODEL, "summary": summary, "cases": rows}, indent=2, ensure_ascii=False),
+            json.dumps(
+                {"model": MODEL, "summary": summary, "judge_summary": judge_summary, "cases": rows},
+                indent=2,
+                ensure_ascii=False,
+            ),
             encoding="utf-8",
         )
         print(f"\nWrote {HERE / 'results.md'} and {HERE / 'results.json'}")
