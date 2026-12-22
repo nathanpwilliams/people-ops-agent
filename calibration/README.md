@@ -21,7 +21,7 @@ python -m calibration.agreement        # live judge, ~30 calls -> agreement_resu
 answers -- they came from `logs/eval_audit.jsonl`, which is git-ignored -- so nothing here
 regenerates or edits it.
 
-The contrast pairs and agreement numbers below were generated from `eval/results.json` at commit 3067ccb; the eval run committed in 1935b3e has not been recalibrated.
+The contrast pairs and agreement numbers below were generated from `eval/results.json` at commit 3067ccb; the eval run committed in 03d6b80 has not been recalibrated, and neither have later eval runs.
 
 ## The two label sources
 

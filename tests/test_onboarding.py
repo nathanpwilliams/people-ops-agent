@@ -8,7 +8,13 @@ E005 Sofia manages E010 Diego. E011 Noor already has a seeded checklist.
 from datetime import date
 
 from agent import db
-from agent.onboarding import STANDARD_TASKS, add_business_days, standard_checklist
+from agent.onboarding import (
+    STANDARD_TASKS,
+    add_business_days,
+    company_holidays,
+    is_company_day_off,
+    standard_checklist,
+)
 from agent.permissions import can_create_onboarding_checklist
 from agent.tools import execute_tool
 
@@ -150,9 +156,10 @@ def test_due_dates_follow_the_handbook_deadlines():
     # §6: benefits within 30 calendar days. §5: check-in at 90 days.
     assert tasks["Benefits enrolled"] == "2026-12-31"
     assert tasks["90-day check-in scheduled"] == "2027-03-01"
-    # Paperwork and laptop fall before the start date.
-    assert tasks["New-hire paperwork complete"] < start.isoformat()
-    assert tasks["Laptop shipped"] < start.isoformat()
+    # Paperwork: 3 business days before, skipping Thanksgiving (Nov 26) and the day
+    # after (Nov 27) -- Holidays §1.
+    assert tasks["New-hire paperwork complete"] == "2026-11-24"
+    assert tasks["Laptop shipped"] == "2026-11-30"
 
 
 def test_business_days_skip_weekends():
@@ -174,3 +181,65 @@ def test_permission_rule_is_direct_manager_only():
     assert not can_create_onboarding_checklist("E010", "E010")   # self
     assert not can_create_onboarding_checklist("E004", "E010")   # peer
     assert not can_create_onboarding_checklist("E005", "E999")   # unknown employee
+
+
+# --- Company holidays (Holidays §1, §2, §5) ---------------------------------------------
+
+
+def test_eleven_holidays_computed_by_rule_for_2026():
+    assert company_holidays(2026) == {
+        date(2026, 1, 1),    # New Year's Day (Thu)
+        date(2026, 1, 19),   # MLK Day, 3rd Monday of January
+        date(2026, 2, 16),   # Presidents' Day, 3rd Monday of February
+        date(2026, 5, 25),   # Memorial Day, last Monday of May
+        date(2026, 6, 19),   # Juneteenth (Fri)
+        date(2026, 7, 3),    # Independence Day: Sat Jul 4 -> Fri Jul 3 (§2)
+        date(2026, 9, 7),    # Labor Day, 1st Monday of September
+        date(2026, 11, 26),  # Thanksgiving, 4th Thursday of November
+        date(2026, 11, 27),  # Day after Thanksgiving
+        date(2026, 12, 24),  # Christmas Eve (Thu)
+        date(2026, 12, 25),  # Christmas Day (Fri)
+    }
+
+
+def test_holidays_are_computed_for_any_year():
+    h = company_holidays(2030)
+    assert len(h) == 11
+    assert date(2030, 1, 21) in h    # MLK
+    assert date(2030, 5, 27) in h    # Memorial Day
+    assert date(2030, 11, 28) in h   # Thanksgiving
+    assert date(2030, 11, 29) in h
+
+
+def test_sunday_holiday_is_observed_the_following_monday():
+    # Juneteenth 2033 is a Sunday.
+    assert date(2033, 6, 20) in company_holidays(2033)
+    assert date(2033, 6, 19) not in company_holidays(2033)
+
+
+def test_saturday_new_year_is_observed_on_dec_31_of_the_previous_year():
+    # 2028-01-01 is a Saturday, observed Friday 2027-12-31.
+    assert date(2027, 12, 31) in company_holidays(2028)
+    assert date(2028, 1, 1) not in company_holidays(2028)
+    assert is_company_day_off(date(2027, 12, 31))
+
+
+def test_winter_closure_is_skipped():
+    for day in range(26, 32):
+        assert is_company_day_off(date(2026, 12, day))
+    # Tue 2026-12-22 + 2 business days: Wed 23 is the 1st; Thu 24 and Fri 25 are
+    # holidays, Dec 26-31 is the closure, Fri Jan 1 is New Year's Day -> Mon Jan 4.
+    assert add_business_days(date(2026, 12, 22), 2) == date(2027, 1, 4)
+
+
+def test_ordinary_weekday_is_not_a_day_off():
+    assert not is_company_day_off(date(2026, 12, 2))
+    assert not is_company_day_off(date(2026, 11, 25))
+
+
+def test_calendar_offsets_ignore_holidays():
+    start = date(2026, 12, 23)
+    tasks = {t["task"]: t["due_date"] for t in standard_checklist(start)}
+    assert tasks["Accounts created"] == "2026-12-23"
+    assert tasks["Benefits enrolled"] == "2027-01-22"
+    assert tasks["90-day check-in scheduled"] == "2027-03-23"

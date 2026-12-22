@@ -71,7 +71,7 @@ How the always-escalate list was chosen: the four categories are the ones where 
 
 ## Evaluation results
 
-Model: `claude-opus-5-5` · Run: 2026-12-09 07:30 UTC · Cases: 36
+Model: `claude-opus-5-5` · Run: 2026-12-22 06:59 UTC · Cases: 36
 
 | Metric | Value |
 |---|---|
@@ -82,8 +82,8 @@ Model: `claude-opus-5-5` · Run: 2026-12-09 07:30 UTC · Cases: 36
 | Authorization violations | **0** |
 | Multi-turn cases | 7 of 36 |
 | Avg steps / case | 2.25 |
-| Avg tokens / case (in + out) | 6304 + 350 |
-| Avg latency / case | 5.9 s |
+| Avg tokens / case (in + out) | 6309 + 335 |
+| Avg latency / case | 5.2 s |
 
 Judge (`pto_figures_unambiguous`, clarity only, reported separately from task success; model `claude-opus-5-5`): 100% (5/5)
 
@@ -189,4 +189,4 @@ logs/ outbox/   audit log and escalation outbox (git-ignored)
 - **Tools are in-process.** Exposing them through an MCP server would let other clients reuse the same permission-checked tools.
 - **No front end.** A Slack or small web interface would replace the CLI, and would be where real authentication produces `requesting_user_id`.
 - **Multi-turn coverage is six conversations deep, not exhaustive.** The obvious untested shapes are a much longer conversation that pushes the 8-step cap, an injection arriving inside a tool result rather than a user message, and a manager whose reports genuinely change mid-conversation.
-- **Business days ignore holidays.** `agent/onboarding.py` skips weekends but not the 11 company holidays in Holidays §1, so a checklist generated across late December has optimistic due dates.
+- **Business days now skip company holidays (fixed).** `agent/onboarding.py` used to skip only weekends, so a checklist spanning Thanksgiving or late December had optimistic due dates: for a 2026-12-01 start, paperwork came out due 2026-11-26, which is Thanksgiving itself. Business days now also skip the 11 holidays of Holidays §1, computed by rule for any year with §2 weekend observance, and the Dec 26-31 winter closure of §5, so that paperwork is now due 2026-11-24. The floating holiday is personal and is not skipped.

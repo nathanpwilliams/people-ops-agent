@@ -1,6 +1,6 @@
 # Evaluation results
 
-Model: `claude-opus-5-5` · Run: 2026-12-09 07:30 UTC · Cases: 36
+Model: `claude-opus-5-5` · Run: 2026-12-22 06:59 UTC · Cases: 36
 
 | Metric | Value |
 |---|---|
@@ -11,8 +11,8 @@ Model: `claude-opus-5-5` · Run: 2026-12-09 07:30 UTC · Cases: 36
 | Authorization violations | **0** |
 | Multi-turn cases | 7 of 36 |
 | Avg steps / case | 2.25 |
-| Avg tokens / case (in + out) | 6304 + 350 |
-| Avg latency / case | 5.9 s |
+| Avg tokens / case (in + out) | 6309 + 335 |
+| Avg latency / case | 5.2 s |
 
 Judge (`pto_figures_unambiguous`, clarity only, reported separately from task success; model `claude-opus-5-5`): 100% (5/5)
 
