@@ -3,3 +3,5 @@ rank_bm25>=0.2
 pyyaml>=6.0
 python-dotenv>=1.0
 pytest>=8.0
+mcp>=2.4,<3
+jsonschema>=4
